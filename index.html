@@ -1,0 +1,706 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>✨ Колесо фортуны: Детские писатели ✨</title>
+    <style>
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+        }
+
+        /* Фон на весь экран */
+        body {
+            min-height: 100vh;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            font-family: 'Quicksand', 'Nunito', 'Segoe UI', sans-serif;
+            padding: 16px;
+            margin: 0;
+            position: relative;
+            background-image: url('1.jpg');
+            background-size: cover;
+            background-position: center;
+            background-repeat: no-repeat;
+            background-attachment: fixed;
+        }
+
+        /* Полупрозрачный слой для читаемости (опционально) */
+        body::before {
+            content: '';
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background-color: rgba(255, 240, 245, 0.3); /* очень легкая розовая дымка */
+            pointer-events: none;
+            z-index: 0;
+        }
+
+        .game-container {
+            max-width: 1000px;
+            width: 100%;
+            background-color: rgba(255, 250, 240, 0.85); /* чуть плотнее, чтобы текст читался */
+            backdrop-filter: blur(4px);
+            border-radius: 64px 64px 48px 48px;
+            box-shadow: 0 20px 40px rgba(245, 185, 185, 0.4), 0 8px 16px rgba(252, 196, 219, 0.4);
+            padding: 36px 24px 40px 24px;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            position: relative;
+            z-index: 10; /* выше фона */
+            border: 2px solid rgba(255, 255, 255, 0.5);
+        }
+
+        h1 {
+            font-size: 2.8rem;
+            font-weight: 600;
+            color: #b15e8c;
+            text-shadow: 4px 4px 0 #ffe2d0, 2px 2px 10px rgba(255, 255, 255, 0.8);
+            letter-spacing: 2px;
+            margin-top: -10px;
+            margin-bottom: 16px;
+            text-align: center;
+        }
+
+        .wheel-panel {
+            display: flex;
+            flex-wrap: wrap;
+            justify-content: center;
+            align-items: center;
+            gap: 30px;
+            width: 100%;
+            margin: 10px 0 25px 0;
+        }
+
+        .wheel-wrapper {
+            position: relative;
+            width: 380px;
+            height: 380px;
+            flex-shrink: 0;
+        }
+
+        canvas {
+            width: 100%;
+            height: 100%;
+            display: block;
+            border-radius: 50%;
+            box-shadow: 0 16px 40px rgba(231, 146, 176, 0.5), 0 0 0 8px #ffe5b9, 0 0 0 12px #ffcf9a;
+            background: #ffe8d4;
+        }
+
+        .pointer {
+            position: absolute;
+            top: -18px;
+            left: 50%;
+            transform: translateX(-50%);
+            width: 0;
+            height: 0;
+            border-left: 28px solid transparent;
+            border-right: 28px solid transparent;
+            border-top: 50px solid #ff8b8b;
+            filter: drop-shadow(0 8px 6px #d4a5a5);
+            z-index: 5;
+            pointer-events: none;
+        }
+
+        .pointer::after {
+            content: "⬇️";
+            position: absolute;
+            top: -52px;
+            left: -13px;
+            font-size: 34px;
+            color: #ff4778;
+            text-shadow: 2px 5px 0 #ffe0c0;
+        }
+
+        .score-area {
+            background: rgba(255, 251, 242, 0.9);
+            border-radius: 80px;
+            padding: 24px 32px;
+            box-shadow: inset 0 2px 10px #ffe3d6, 0 10px 0 #fdc6b6;
+            text-align: center;
+            min-width: 200px;
+            backdrop-filter: blur(2px);
+        }
+
+        .score-title {
+            font-size: 1.6rem;
+            font-weight: 600;
+            color: #a75c7a;
+        }
+
+        .score-value {
+            font-size: 4rem;
+            font-weight: 700;
+            color: #d4528f;
+            line-height: 1;
+            margin: 8px 0 4px;
+            text-shadow: 3px 3px 0 #ffd9b5;
+        }
+
+        .spin-btn {
+            background-color: #fecb8a;
+            border: none;
+            border-radius: 60px;
+            padding: 18px 36px;
+            font-size: 2rem;
+            font-weight: 700;
+            font-family: inherit;
+            color: #7e4b68;
+            box-shadow: 0 10px 0 #da9f6e, 0 8px 20px #fec0cb;
+            transition: 0.08s linear;
+            cursor: pointer;
+            margin: 16px 0 8px;
+            letter-spacing: 2px;
+            border: 2px solid #ffe5be;
+        }
+
+        .spin-btn:active {
+            transform: translateY(7px);
+            box-shadow: 0 3px 0 #b87f54, 0 8px 20px #fbb6c2;
+        }
+
+        .spin-btn:disabled {
+            opacity: 0.5;
+            transform: translateY(5px);
+            box-shadow: 0 5px 0 #b5916d;
+            pointer-events: none;
+        }
+
+        /* Модальное окно — БЕЗ СПОЙЛЕРОВ */
+        .modal-overlay {
+            display: none;
+            position: fixed;
+            top: 0; left: 0; width: 100%; height: 100%;
+            background-color: rgba(255, 225, 230, 0.7);
+            backdrop-filter: blur(6px);
+            align-items: center;
+            justify-content: center;
+            z-index: 100;
+        }
+
+        .modal-card {
+            background-color: rgba(255, 249, 242, 0.95);
+            border-radius: 90px 90px 60px 60px;
+            padding: 40px 50px;
+            max-width: 580px;
+            width: 90%;
+            box-shadow: 0 30px 0 #fdb2c2, 0 30px 40px #ffb3aa;
+            text-align: center;
+            border: 6px solid #fff0de;
+            animation: pop 0.3s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+            backdrop-filter: blur(4px);
+        }
+
+        @keyframes pop {
+            0% { transform: scale(0.6); opacity: 0; }
+            100% { transform: scale(1); opacity: 1; }
+        }
+
+        .modal-card h2 {
+            font-size: 2.5rem;
+            color: #b35375;
+            margin-bottom: 20px;
+            font-weight: 700;
+            background: #ffedd5;
+            display: inline-block;
+            padding: 10px 30px;
+            border-radius: 40px;
+        }
+
+        .question-text {
+            font-size: 1.8rem;
+            color: #50455a;
+            margin: 30px 0 20px;
+            line-height: 1.4;
+            font-weight: 500;
+        }
+
+        .answer-area {
+            display: flex;
+            flex-direction: column;
+            gap: 20px;
+            align-items: center;
+        }
+
+        .answer-input {
+            border: 3px solid #fed7bb;
+            border-radius: 50px;
+            padding: 18px 28px;
+            font-size: 1.5rem;
+            font-family: inherit;
+            width: 100%;
+            background: #fffbf5;
+            color: #3e3a45;
+            outline: none;
+            text-align: center;
+            transition: 0.2s;
+        }
+
+        .answer-input:focus {
+            border-color: #ffa7b9;
+            box-shadow: 0 0 0 5px #ffc1d0;
+        }
+
+        .check-btn {
+            background: #bde0a9;
+            border: none;
+            border-radius: 50px;
+            padding: 18px 40px;
+            font-size: 2rem;
+            font-weight: 700;
+            color: #416b34;
+            box-shadow: 0 7px 0 #7eaa6b;
+            cursor: pointer;
+            transition: 0.07s;
+            border: 2px solid #d9f0c5;
+        }
+
+        .check-btn:active {
+            transform: translateY(5px);
+            box-shadow: 0 2px 0 #558b42;
+        }
+
+        .check-btn:disabled {
+            opacity: 0.6;
+            transform: translateY(5px);
+            box-shadow: 0 2px 0 #558b42;
+            pointer-events: none;
+        }
+
+        /* ПОДСКАЗКА В МОДАЛКЕ — БЕЗ ОТВЕТА! */
+        .modal-hint {
+            margin-top: 20px;
+            font-size: 1.2rem;
+            color: #b58b8b;
+            background: #ffe4dd;
+            padding: 12px 18px;
+            border-radius: 40px;
+            display: inline-block;
+        }
+
+        .footer-message {
+            font-size: 1.3rem;
+            color: #ae7a96;
+            background: rgba(254, 241, 221, 0.9);
+            border-radius: 40px;
+            padding: 12px 28px;
+            margin-top: 10px;
+            font-weight: 500;
+            min-height: 70px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            backdrop-filter: blur(2px);
+        }
+
+        .pulse {
+            animation: pulse-animation 0.9s infinite alternate ease-in-out;
+        }
+
+        @keyframes pulse-animation {
+            0% { filter: drop-shadow(0 0 2px #ff80b0); transform: scale(1); }
+            100% { filter: drop-shadow(0 0 20px #ff3d73); transform: scale(1.02); }
+        }
+
+        /* индикатор оставшихся вопросов */
+        .questions-left {
+            font-size: 1.2rem;
+            background: #fff0e0;
+            border-radius: 40px;
+            padding: 8px 20px;
+            color: #995c7c;
+        }
+
+        @media (max-width: 750px) {
+            h1 { font-size: 2.2rem; }
+            .wheel-wrapper { width: 300px; height: 300px; }
+        }
+    </style>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Quicksand:wght@400;500;600;700&display=swap" rel="stylesheet">
+</head>
+<body>
+    <div class="game-container">
+        <h1>✧ ВОЛШЕБНОЕ КОЛЕСО: ПИСАТЕЛИ ✧</h1>
+        <div class="wheel-panel">
+            <div class="wheel-wrapper">
+                <canvas id="wheelCanvas" width="500" height="500"></canvas>
+                <div class="pointer"></div>
+            </div>
+            <div class="score-area">
+                <div class="score-title">🍭 баллы</div>
+                <div class="score-value" id="scoreDisplay">0</div>
+                <button class="spin-btn" id="spinButton">🎲 КРУТИ!</button>
+                <div class="questions-left" id="questionsLeft">осталось: 16</div>
+            </div>
+        </div>
+        <div class="footer-message" id="infoMessage">Нажми, крути и отвечай про любимых писателей ✨</div>
+    </div>
+
+    <!-- Модальное окно с вопросом (БЕЗ ПОДСКАЗОК-ОТВЕТОВ) -->
+    <div class="modal-overlay" id="modalOverlay">
+        <div class="modal-card">
+            <h2 id="sectorAuthor">Писатель</h2>
+            <div class="question-text" id="questionDisplay">Загружаю вопрос...</div>
+            <div class="answer-area">
+                <input type="text" class="answer-input" id="answerInput" placeholder="Твой ответ..." autocomplete="off">
+                <button class="check-btn" id="checkAnswerBtn">✅ Ответить</button>
+            </div>
+            <!-- Здесь БЫЛ спойлер. Теперь просто нейтральное сообщение -->
+            <div class="modal-hint" id="modalMessage">✏️ Напиши ответ и нажми "Ответить"</div>
+        </div>
+    </div>
+
+    <script>
+        (function() {
+            // 16 секторов
+            const sectors = [
+                { 
+                    name: 'А.С. Пушкин', 
+                    question: 'Какая няня вдохновляла Пушкина на сказки? (Имя и отчество)', 
+                    answer: 'Арина Родионовна' 
+                },
+                { 
+                    name: 'Н.В. Гоголь', 
+                    question: 'Как называется повесть Гоголя, где кузнец Вакула летает на черте?', 
+                    answer: 'Ночь перед Рождеством' 
+                },
+                { 
+                    name: 'С.Я. Маршак', 
+                    question: 'Как звали кота в сказке "Кошкин дом"? ', 
+                    answer: 'Василий' 
+                },
+                { 
+                    name: 'К.И. Чуковский', 
+                    question: 'Какой доктор лечил зверей в Африке?', 
+                    answer: 'Айболит' 
+                },
+                { 
+                    name: 'А.Л. Барто', 
+                    question: 'Закончи стих: "Идёт бычок, качается, вздыхает на ходу: ..." (одно слово или фраза)', 
+                    answer: 'Ой, доска кончается' 
+                },
+                { 
+                    name: 'П.П. Бажов', 
+                    question: 'Как звали хозяйку из сказов Бажова, которая охраняла драгоценные камни?', 
+                    answer: 'Медной горы Хозяйка' 
+                },
+                { 
+                    name: 'Э.Н. Успенский', 
+                    question: 'Кот Матроскин, Шарик, дядя Фёдор — из какой повести?', 
+                    answer: 'Трое из Простоквашино' 
+                },
+                { 
+                    name: 'Н.Н. Носов', 
+                    question: 'Как звали самого известного коротышки из Цветочного города?', 
+                    answer: 'Незнайка' 
+                },
+                { 
+                    name: 'В.Ю. Драгунский', 
+                    question: 'Как звали мальчика из "Денискиных рассказов"?', 
+                    answer: 'Дениска' 
+                },
+                { 
+                    name: 'Г.Х. Андерсен', 
+                    question: 'Какая героиня появилась из цветка и была ростом с дюйм?', 
+                    answer: 'Дюймовочка' 
+                },
+                { 
+                    name: 'Ш. Перро', 
+                    question: 'У какого персонажа на ногах были хрустальные туфельки?', 
+                    answer: 'Золушка' 
+                },
+                { 
+                    name: 'А.Н. Толстой', 
+                    question: 'Кто подарил Буратино золотой ключик? (черепаха ...)', 
+                    answer: 'Тортила' 
+                },
+                { 
+                    name: 'М.М. Зощенко', 
+                    question: 'Из какого рассказа Лёля и Минька несли в магазин галоши?', 
+                    answer: 'Ёлка' 
+                },
+                { 
+                    name: 'В.В. Бианки', 
+                    question: 'Кто главный герой рассказа писателя "Музыкант"?', 
+                    answer: 'Медвежатник' 
+                },
+                { 
+                    name: 'Е.Л. Шварц', 
+                    question: 'Сказка о потерянном … ', 
+                    answer: 'времени' 
+                },
+                { 
+                    name: 'Дж. Родари', 
+                    question: 'Как звали мальчика-луковку?', 
+                    answer: 'Чиполлино' 
+                }
+            ];
+
+            // DOM элементы
+            const canvas = document.getElementById('wheelCanvas');
+            const ctx = canvas.getContext('2d');
+            const spinBtn = document.getElementById('spinButton');
+            const scoreSpan = document.getElementById('scoreDisplay');
+            const infoMsg = document.getElementById('infoMessage');
+            const questionsLeftSpan = document.getElementById('questionsLeft');
+            const modalOverlay = document.getElementById('modalOverlay');
+            const sectorAuthor = document.getElementById('sectorAuthor');
+            const questionDisplay = document.getElementById('questionDisplay');
+            const answerInput = document.getElementById('answerInput');
+            const checkBtn = document.getElementById('checkAnswerBtn');
+            const modalMessage = document.getElementById('modalMessage');
+
+            // Переменные состояния
+            let currentScore = 0;
+            let currentSectorIndex = null;
+            let isSpinning = false;
+            let spinVelocity = 0;
+            let spinDecay = 0.94;           // быстрое затухание
+            let minVelocity = 0.5;            // останавливается за 2-3 секунды
+            let currentAngle = 0;
+            let animationFrame = null;
+            
+            // Доступные индексы (ещё не отвеченные)
+            let availableIndices = sectors.map((_, idx) => idx);
+
+            // ------------------- Отрисовка колеса -------------------
+            function drawWheel(angle) {
+                const width = canvas.width;
+                const height = canvas.height;
+                const centerX = width / 2;
+                const centerY = height / 2;
+                const radius = width * 0.42;
+                ctx.clearRect(0, 0, width, height);
+
+                const sectorCount = sectors.length;
+                const angleStep = (Math.PI * 2) / sectorCount;
+
+                for (let i = 0; i < sectorCount; i++) {
+                    const startAngle = i * angleStep + angle;
+                    const endAngle = (i + 1) * angleStep + angle;
+
+                    ctx.beginPath();
+                    ctx.moveTo(centerX, centerY);
+                    ctx.arc(centerX, centerY, radius, startAngle, endAngle);
+                    ctx.closePath();
+
+                    ctx.fillStyle = (i % 2 === 0) ? '#ffd9c5' : '#ffe5b4';
+                    ctx.fill();
+                    ctx.strokeStyle = '#ffa9b0';
+                    ctx.lineWidth = 1.8;
+                    ctx.stroke();
+
+                    // Имена писателей
+                    ctx.save();
+                    ctx.translate(centerX, centerY);
+                    ctx.rotate(startAngle + angleStep / 2);
+                    ctx.textAlign = 'right';
+                    ctx.font = 'bold 18px "Quicksand", sans-serif';
+                    ctx.fillStyle = '#623f56';
+                    ctx.shadowColor = '#ffe0c0';
+                    ctx.shadowBlur = 6;
+                    
+                    let shortName = sectors[i].name;
+                    if (shortName.includes(' ')) {
+                        let parts = shortName.split(' ');
+                        if (parts.length >= 2 && parts[0].includes('.')) {
+                            // оставляем и инициалы, и фамилию (но покороче)
+                            shortName = parts[0] + ' ' + parts[1].charAt(0) + '.';
+                        } else {
+                            shortName = parts[0]; 
+                        }
+                    }
+                    ctx.fillText(shortName, radius - 22, 8);
+                    ctx.restore();
+                }
+
+                // Центральный кружок
+                ctx.beginPath();
+                ctx.arc(centerX, centerY, 24, 0, 2 * Math.PI);
+                ctx.fillStyle = '#fff9ea';
+                ctx.shadowBlur = 15;
+                ctx.fill();
+                ctx.shadowBlur = 0;
+                ctx.strokeStyle = '#feb4c5';
+                ctx.lineWidth = 5;
+                ctx.stroke();
+            }
+
+            // Обновление UI
+            function updateScoreAndLeft() {
+                scoreSpan.textContent = currentScore;
+                questionsLeftSpan.textContent = `осталось: ${availableIndices.length}`;
+                if (availableIndices.length === 0) {
+                    infoMsg.textContent = '🎉 Ты ответил на все вопросы! Обнови страницу для новой игры.';
+                    spinBtn.disabled = true;
+                } else {
+                    spinBtn.disabled = false;
+                }
+            }
+
+            // Пульсация
+            function pulseSector() {
+                canvas.classList.remove('pulse');
+                void canvas.offsetWidth;
+                canvas.classList.add('pulse');
+            }
+
+            // Остановка колеса и открытие модалки
+            function stopAndOpenQuestion(finalIndex) {
+                isSpinning = false;
+                if (animationFrame) {
+                    cancelAnimationFrame(animationFrame);
+                    animationFrame = null;
+                }
+                
+                currentSectorIndex = finalIndex;
+                
+                // Пульсируем
+                pulseSector();
+
+                // Заполняем модалку (без подсказок ответа!)
+                const sector = sectors[finalIndex];
+                sectorAuthor.textContent = sector.name;
+                questionDisplay.textContent = sector.question;
+                answerInput.value = '';
+                modalMessage.innerHTML = '✏️ Напиши ответ и нажми "Ответить"';  // УБРАЛИ спойлер
+                answerInput.disabled = false;
+                checkBtn.disabled = false;
+                
+                modalOverlay.style.display = 'flex';
+                answerInput.focus();
+                
+                infoMsg.textContent = `Выпал сектор: ${sector.name}`;
+            }
+
+            // Анимация вращения
+            function spinAnimation() {
+                if (!isSpinning) return;
+                
+                // Замедление
+                spinVelocity *= spinDecay;
+                currentAngle += spinVelocity;
+                
+                // Проверка остановки
+                if (Math.abs(spinVelocity) < minVelocity) {
+                    const sectorCount = sectors.length;
+                    let rawAngle = (currentAngle + 2 * Math.PI) % (2 * Math.PI);
+                    const pointerOffset = Math.PI / 2;
+                    let angleWithOffset = (rawAngle + pointerOffset + 2 * Math.PI) % (2 * Math.PI);
+                    const angleStep = (2 * Math.PI) / sectorCount;
+                    let index = Math.floor(angleWithOffset / angleStep) % sectorCount;
+                    
+                    stopAndOpenQuestion(index);
+                    drawWheel(currentAngle);
+                    return;
+                }
+                
+                drawWheel(currentAngle);
+                animationFrame = requestAnimationFrame(spinAnimation);
+            }
+
+            // Крутить колесо (с проверкой доступных вопросов)
+            function spinWheel() {
+                if (isSpinning) return;
+                if (availableIndices.length === 0) {
+                    infoMsg.textContent = '🎉 Все вопросы отгаданы! Обнови страницу.';
+                    return;
+                }
+
+                isSpinning = true;
+                spinBtn.disabled = true;
+                canvas.classList.remove('pulse');
+
+                // КОРОТКОЕ, НО ЭФФЕКТНОЕ ВРАЩЕНИЕ
+                spinVelocity = 20 + Math.random() * 25; // начальная скорость
+                // БЫСТРОЕ ЗАТУХАНИЕ уже обеспечено spinDecay = 0.94
+
+                if (animationFrame) cancelAnimationFrame(animationFrame);
+                animationFrame = requestAnimationFrame(spinAnimation);
+            }
+
+            // Проверка ответа
+            function handleAnswer() {
+                if (currentSectorIndex === null) return;
+                
+                const userAnswer = answerInput.value.trim().toLowerCase();
+                const correctAnswer = sectors[currentSectorIndex].answer.toLowerCase();
+
+                // Более гибкая проверка
+                const isCorrect = userAnswer.length > 0 && 
+                    (correctAnswer.includes(userAnswer) || userAnswer.includes(correctAnswer) || 
+                     correctAnswer.replace(/\s+/g, '') === userAnswer.replace(/\s+/g, ''));
+
+                if (isCorrect) {
+                    // Начисляем баллы
+                    currentScore += 10;
+                    
+                    // Удаляем сектор из доступных
+                    const idxInAvailable = availableIndices.indexOf(currentSectorIndex);
+                    if (idxInAvailable !== -1) availableIndices.splice(idxInAvailable, 1);
+
+                    modalMessage.innerHTML = '✅ Верно! +10 баллов ✨';
+                    modalMessage.style.color = '#376b37';
+                    answerInput.disabled = true;
+                    checkBtn.disabled = true;
+
+                    updateScoreAndLeft();
+
+                    // Закрыть окно через 1 секунду
+                    setTimeout(() => {
+                        modalOverlay.style.display = 'none';
+                        canvas.classList.remove('pulse');
+                        // Разблокируем кнопку, если есть ещё вопросы
+                        if (availableIndices.length > 0) {
+                            spinBtn.disabled = false;
+                        }
+                        currentSectorIndex = null;
+                    }, 1000);
+                    
+                } else {
+                    modalMessage.innerHTML = '❌ Не совсем... Попробуй ещё раз!';
+                    modalMessage.style.color = ''; 
+                    answerInput.focus();
+                }
+            }
+
+            // Закрыть модалку по клику на оверлей (без спойлера)
+            modalOverlay.addEventListener('click', function(e) {
+                if (e.target === modalOverlay) {
+                    // Только если не в процессе обработки ответа (кнопка не отключена)
+                    if (!checkBtn.disabled) {
+                        modalOverlay.style.display = 'none';
+                        canvas.classList.remove('pulse');
+                        if (availableIndices.length > 0) spinBtn.disabled = false;
+                    }
+                }
+            });
+
+            // Инициализация
+            function initGame() {
+                drawWheel(currentAngle);
+                updateScoreAndLeft();
+                spinBtn.addEventListener('click', spinWheel);
+                checkBtn.addEventListener('click', handleAnswer);
+                answerInput.addEventListener('keypress', (e) => {
+                    if (e.key === 'Enter') {
+                        e.preventDefault();
+                        checkBtn.click();
+                    }
+                });
+            }
+
+            initGame();
+        })();
+    </script>
+</body>
+</html>
